@@ -152,22 +152,11 @@ threatscan/
 - **Hosting:** GitHub Pages (frontend) + local Streamlit (backend)
 
 ---
-
-## Screenshots
-
-> Add screenshots here after deployment
-
----
-
-## License
-
-MIT License — free to use, modify, and distribute.
-
 ---
 
 <div align="center">
 
-Built by **[Raghavendra](https://github.com/your-github-username)** · BTech CSE 2026  
+Built by **[Raghavendra](https://github.com/raghavendra-kashwajula)** · BTech CSE 2026  
 ⭐ Star this repo if you found it useful!
 
 </div>
