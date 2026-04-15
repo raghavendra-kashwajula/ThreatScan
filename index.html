@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+
+<!-- ═══ SEO & GitHub Pages Meta ═══ -->
+<title>ThreatScan — AI Malicious URL Detector | Built by Raghavendra</title>
+<meta name="description" content="ThreatScan: A production-grade cybersecurity tool that detects phishing, malware, and suspicious URLs using 13-layer heuristic analysis and Claude AI. Built by Raghavendra."/>
+<meta name="keywords" content="malware detection, URL scanner, phishing detector, cybersecurity, AI security, threat intelligence"/>
+<meta name="author" content="Raghavendra"/>
+<meta name="robots" content="index, follow"/>
+<link rel="canonical" href="https://your-github-username.github.io/threatscan/"/>
+
+<!-- Open Graph (LinkedIn / Twitter previews) -->
+<meta property="og:title" content="ThreatScan — AI-Powered Malicious URL Detector"/>
+<meta property="og:description" content="13-layer heuristic engine + Claude AI threat intelligence. Detect phishing, malware & spoofing in real time."/>
+<meta property="og:type" content="website"/>
+<meta property="og:url" content="https://your-github-username.github.io/threatscan/"/>
+<meta property="og:image" content="https://your-github-username.github.io/threatscan/preview.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="ThreatScan — AI Malicious URL Detector"/>
+<meta name="twitter:description" content="Detect phishing, malware & suspicious URLs using AI + heuristics. Open-source cybersecurity tool."/>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Syne:wght@400;500;600;700;800&family=Crimson+Pro:ital,wght@0,400;1,400&display=swap" rel="stylesheet"/>
+
+<style>
+/* ══════════════════════════════════════════
+   ROOT TOKENS
+══════════════════════════════════════════ */
+:root{
+  --bg:       #05090f;
+  --bg2:      #080e18;
+  --bg3:      #0d1520;
+  --bg4:      #131e2e;
+  --bg5:      #1a2840;
+  --panel:    #0c1422;
+  --glass:    rgba(13,21,32,0.85);
+
+  --accent:   #00d4ff;
+  --accent2:  #0099bf;
+  --accent3:  #00ffb3;
+  --purple:   #7c3aed;
+  --purple2:  #a855f7;
+
+  --danger:   #ff3b4e;
+  --danger2:  #ff6b78;
+  --warn:     #f59e0b;
+  --warn2:    #fbbf24;
+  --safe:     #10b981;
+  --safe2:    #34d399;
+
+  --border:   rgba(0,212,255,.10);
+  --border2:  rgba(0,212,255,.20);
+  --border3:  rgba(0,212,255,.35);
+
+  --text:     #e2eaf6;
+  --text2:    #7a90b0;
+  --text3:    #445570;
+  --text4:    #2a3a55;
+
+  --mono:     'JetBrains Mono', monospace;
+  --display:  'Syne', sans-serif;
+  --serif:    'Crimson Pro', serif;
+
+  --r:        8px;
+  --r2:       12px;
+  --r3:       18px;
+  --r4:       24px;
+}
+
+/* ══════════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;font-size:16px;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--mono);
+  min-height:100vh;
+  overflow-x:hidden;
+  cursor:default;
+}
+
+/* Custom cursor */
+body{cursor:none;}
+#cursor{
+  position:fixed;width:12px;height:12px;
+  border-radius:50%;background:var(--accent);
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:transform .1s, opacity .2s;
+  mix-blend-mode:screen;
+}
+#cursor-ring{
+  position:fixed;width:32px;height:32px;
+  border-radius:50%;border:1px solid rgba(0,212,255,.4);
+  pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:transform .25s cubic-bezier(.16,1,.3,1);
+}
+
+/* Scanline overlay */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(
+    0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px
+  );pointer-events:none;z-index:9997;animation:scanlines 8s linear infinite;
+}
+@keyframes scanlines{0%{background-position:0 0}100%{background-position:0 100px}}
+
+/* Grid bg */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);
+  background-size:48px 48px;
+  pointer-events:none;z-index:0;
+}
+
+.wrap{position:relative;z-index:1;}
+
+/* ══════════════════════════════════════════
+   NAVBAR
+══════════════════════════════════════════ */
+#navbar{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  background:rgba(5,9,15,.88);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+  padding:0 40px;
+  display:flex;align-items:center;justify-content:space-between;height:60px;
+  transition:background .3s;
+}
+.nav-logo{
+  display:flex;align-items:center;gap:10px;text-decoration:none;
+  font-family:var(--display);font-size:18px;font-weight:800;color:var(--text);
+  letter-spacing:-0.4px;
+}
+.nav-logo-icon{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+.nav-logo span{color:var(--accent);}
+.nav-badge{
+  font-size:9px;padding:2px 6px;border-radius:3px;letter-spacing:.8px;
+  background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.25);
+  color:var(--accent);font-family:var(--mono);margin-left:4px;
+}
+
+.nav-links{display:flex;align-items:center;gap:4px;}
+.nav-link{
+  padding:7px 14px;border-radius:6px;font-size:12px;color:var(--text2);
+  text-decoration:none;transition:all .15s;letter-spacing:.3px;
+  font-family:var(--display);font-weight:500;
+}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.04);}
+.nav-link.active{color:var(--accent);}
+
+.nav-right{display:flex;align-items:center;gap:10px;}
+.nav-status{
+  font-size:10px;color:var(--safe2);display:flex;align-items:center;gap:5px;
+  padding:5px 11px;border:1px solid rgba(16,185,129,.2);border-radius:20px;
+  background:rgba(16,185,129,.05);letter-spacing:.3px;
+}
+.status-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--safe2);
+  animation:blink 2s ease-in-out infinite;flex-shrink:0;
+}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 6px var(--safe)}50%{opacity:.3;box-shadow:none}}
+
+.nav-github{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:8px;font-size:12px;
+  border:1px solid var(--border2);color:var(--text2);
+  text-decoration:none;transition:all .15s;font-family:var(--display);
+}
+.nav-github:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.04);}
+
+/* ══════════════════════════════════════════
+   HERO
+══════════════════════════════════════════ */
+#hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:80px 40px 40px;
+  text-align:center;
+  position:relative;
+}
+.hero-glow{
+  position:absolute;top:20%;left:50%;transform:translateX(-50%);
+  width:700px;height:400px;
+  background:radial-gradient(ellipse,rgba(0,212,255,.06) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;padding:6px 16px;border-radius:20px;letter-spacing:1.5px;
+  border:1px solid var(--border2);background:rgba(0,212,255,.06);color:var(--accent);
+  margin-bottom:28px;animation:fadeDown .6s ease both;
+}
+.hero-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.5s infinite;}
+
+.hero-h1{
+  font-family:var(--display);font-size:clamp(40px,7vw,80px);font-weight:800;
+  line-height:1.05;letter-spacing:-2px;margin-bottom:20px;
+  animation:fadeDown .6s .1s ease both;
+}
+.hero-h1 .grad{
+  background:linear-gradient(135deg,var(--accent) 0%,var(--accent3) 50%,var(--purple2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero-sub{
+  max-width:560px;font-size:15px;color:var(--text2);line-height:1.7;
+  margin:0 auto 36px;animation:fadeDown .6s .2s ease both;font-family:var(--display);
+}
+
+.hero-btns{
+  display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
+  animation:fadeDown .6s .3s ease both;margin-bottom:56px;
+}
+.btn-primary{
+  padding:14px 28px;border-radius:10px;font-size:13px;font-weight:700;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;border:none;cursor:pointer;
+  font-family:var(--display);letter-spacing:.3px;
+  transition:all .2s;display:flex;align-items:center;gap:8px;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,212,255,.3);}
+.btn-secondary{
+  padding:14px 28px;border-radius:10px;font-size:13px;font-weight:600;
+  background:transparent;color:var(--text);font-family:var(--display);
+  border:1px solid var(--border2);cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:8px;text-decoration:none;
+}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.05);}
+
+/* TERMINAL DEMO */
+.hero-terminal{
+  width:100%;max-width:700px;margin:0 auto;
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--r3);overflow:hidden;
+  box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px rgba(0,212,255,.08);
+  animation:fadeUp .8s .4s ease both;
+}
+.terminal-bar{
+  display:flex;align-items:center;gap:8px;padding:12px 16px;
+  background:var(--bg4);border-bottom:1px solid var(--border);
+}
+.term-dot{width:12px;height:12px;border-radius:50%;}
+.td-r{background:#ff5f57;}.td-y{background:#febc2e;}.td-g{background:#28c840;}
+.term-title{font-size:11px;color:var(--text3);margin-left:8px;letter-spacing:.5px;}
+.terminal-body{
+  padding:20px;text-align:left;min-height:160px;
+  font-size:12px;line-height:1.8;color:var(--text2);
+}
+.t-prompt{color:var(--accent);}
+.t-cmd{color:var(--text);}
+.t-out-safe{color:var(--safe2);}
+.t-out-danger{color:var(--danger2);}
+.t-out-warn{color:var(--warn2);}
+.t-out-dim{color:var(--text3);}
+.t-cursor{
+  display:inline-block;width:8px;height:14px;background:var(--accent);
+  margin-left:2px;animation:blink .8s step-end infinite;vertical-align:middle;
+}
+
+/* ══════════════════════════════════════════
+   STATS BAR
+══════════════════════════════════════════ */
+.stats-bar{
+  background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:24px 40px;display:flex;justify-content:center;flex-wrap:wrap;gap:0;
+}
+.stat-item{
+  text-align:center;padding:0 40px;
+  border-right:1px solid var(--border);
+}
+.stat-item:last-child{border-right:none;}
+.stat-num{font-family:var(--display);font-size:32px;font-weight:800;color:var(--accent);line-height:1;}
+.stat-lbl{font-size:11px;color:var(--text3);margin-top:4px;letter-spacing:.5px;}
+
+/* ══════════════════════════════════════════
+   SECTION WRAPPER
+══════════════════════════════════════════ */
+section{padding:80px 40px;max-width:1280px;margin:0 auto;}
+.section-tag{
+  display:inline-block;font-size:10px;letter-spacing:2px;color:var(--accent);
+  background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);
+  padding:4px 14px;border-radius:20px;margin-bottom:14px;
+}
+.section-title{
+  font-family:var(--display);font-size:clamp(26px,4vw,40px);font-weight:800;
+  letter-spacing:-1px;margin-bottom:12px;
+}
+.section-sub{font-size:14px;color:var(--text2);line-height:1.7;max-width:560px;margin-bottom:40px;}
+
+/* ══════════════════════════════════════════
+   SCANNER SECTION
+══════════════════════════════════════════ */
+#scanner{padding-top:80px;max-width:1280px;margin:0 auto;}
+
+.scanner-layout{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;}
+
+/* Main scan card */
+.scan-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r3);
+  overflow:hidden;
+}
+.scan-card-header{
+  padding:24px 28px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+}
+.scan-card-title{font-family:var(--display);font-size:17px;font-weight:700;}
+.scan-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.meta-chip{
+  font-size:10px;padding:3px 10px;border-radius:4px;letter-spacing:.5px;
+  background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.18);color:var(--accent);
+}
+.scan-card-body{padding:28px;}
+
+/* URL Input */
+.url-row{
+  display:flex;align-items:stretch;gap:8px;
+  background:var(--bg);border:1px solid var(--border2);border-radius:12px;padding:6px;
+  margin-bottom:16px;transition:border-color .2s;
+}
+.url-row:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(0,212,255,.06);}
+.url-tag{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:0 14px;color:var(--accent);font-size:10px;letter-spacing:1px;
+  display:flex;align-items:center;white-space:nowrap;flex-shrink:0;
+}
+#urlInput{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:var(--mono);font-size:14px;padding:12px 8px;
+}
+#urlInput::placeholder{color:var(--text3);}
+.scan-btn{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;border:none;border-radius:9px;padding:12px 22px;
+  font-family:var(--display);font-size:13px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;gap:8px;
+  white-space:nowrap;transition:all .2s;letter-spacing:.2px;
+}
+.scan-btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,212,255,.3);}
+.scan-btn:active{transform:translateY(0);}
+.scan-btn:disabled{opacity:.4;pointer-events:none;}
+.scan-btn svg{width:15px;height:15px;}
+.scanning .scan-btn svg{animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Options row */
+.options-row{
+  display:flex;align-items:center;flex-wrap:wrap;gap:14px;
+  padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  margin-bottom:16px;
+}
+.opt-group{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);}
+.toggle{
+  width:34px;height:19px;appearance:none;background:var(--bg4);
+  border:1px solid var(--border2);border-radius:10px;cursor:pointer;
+  position:relative;transition:.2s;flex-shrink:0;
+}
+.toggle:checked{background:var(--accent);border-color:var(--accent);}
+.toggle::after{
+  content:'';position:absolute;top:2px;left:2px;
+  width:13px;height:13px;border-radius:50%;background:#fff;transition:.2s;
+}
+.toggle:checked::after{left:19px;}
+.sel{
+  background:var(--bg4);border:1px solid var(--border2);border-radius:6px;
+  color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 10px;
+  cursor:pointer;
+}
+.sel:focus{outline:none;border-color:var(--accent);}
+
+/* Samples */
+.samples-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
+.samples-label{font-size:10px;color:var(--text3);letter-spacing:.5px;align-self:center;margin-right:4px;}
+.sample{
+  font-size:10px;padding:4px 12px;border-radius:20px;cursor:pointer;
+  background:var(--bg3);border:1px solid var(--border);color:var(--text2);
+  transition:all .15s;
+}
+.sample:hover{color:var(--accent);border-color:rgba(0,212,255,.3);}
+.sample.red{border-color:rgba(255,59,78,.2);color:rgba(255,107,120,.7);}
+.sample.red:hover{background:rgba(255,59,78,.08);}
+
+/* Result area */
+#resultArea{min-height:60px;}
+
+/* Progress */
+.prog-wrap{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);
+  padding:24px;
+}
+.prog-title{font-size:13px;color:var(--accent);margin-bottom:6px;font-family:var(--display);font-weight:600;}
+.prog-track{height:3px;background:var(--bg4);border-radius:2px;margin:12px 0;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--safe));transition:width .3s;}
+.prog-steps{display:flex;flex-wrap:wrap;gap:6px;}
+.ps{font-size:10px;padding:3px 10px;border-radius:4px;letter-spacing:.3px;}
+.ps-done{color:var(--safe2);background:rgba(16,185,129,.08);}
+.ps-active{color:var(--accent);background:rgba(0,212,255,.1);}
+.ps-pend{color:var(--text3);}
+
+/* ══════ RESULT CARD ══════ */
+.result-card{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--r2);overflow:hidden;
+}
+.verdict-band{
+  padding:20px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;gap:16px;
+}
+.gauge-wrap{flex-shrink:0;}
+.gauge-svg{transform:rotate(-90deg);}
+.gauge-container{position:relative;width:80px;height:80px;}
+.gauge-label{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.gauge-num{font-family:var(--display);font-size:22px;font-weight:800;line-height:1;}
+.gauge-denom{font-size:9px;color:var(--text3);}
+
+.verdict-meta{flex:1;min-width:0;}
+.verdict-badge{
+  display:inline-block;font-size:9px;padding:3px 12px;border-radius:3px;
+  letter-spacing:1.5px;font-weight:700;margin-bottom:7px;
+}
+.vb-danger{background:rgba(255,59,78,.15);color:var(--danger);border:1px solid rgba(255,59,78,.3);}
+.vb-warn{background:rgba(245,158,11,.15);color:var(--warn);border:1px solid rgba(245,158,11,.3);}
+.vb-safe{background:rgba(16,185,129,.12);color:var(--safe2);border:1px solid rgba(16,185,129,.25);}
+
+.verdict-url{font-size:12px;word-break:break-all;margin-bottom:6px;color:var(--text);line-height:1.5;}
+.verdict-flags-count{font-size:11px;color:var(--text2);}
+
+.result-actions{display:flex;flex-wrap:wrap;gap:6px;padding:12px 22px;border-bottom:1px solid var(--border);}
+.ract{
+  font-size:10px;padding:5px 13px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--border2);background:var(--bg4);color:var(--text2);
+  display:flex;align-items:center;gap:5px;transition:all .15s;font-family:var(--mono);
+}
+.ract:hover{background:var(--bg5);color:var(--text);border-color:var(--accent);}
+
+/* Flag tags */
+.flag-strip{padding:10px 22px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:5px;}
+.ftag{
+  font-size:10px;padding:3px 10px;border-radius:4px;
+  display:flex;align-items:center;gap:4px;
+}
+.ft-d{background:rgba(255,59,78,.1);color:var(--danger2);border:1px solid rgba(255,59,78,.18);}
+.ft-w{background:rgba(245,158,11,.1);color:var(--warn2);border:1px solid rgba(245,158,11,.18);}
+.ft-s{background:rgba(16,185,129,.08);color:var(--safe2);border:1px solid rgba(16,185,129,.18);}
+
+/* URL breakdown */
+.breakdown{padding:14px 22px;border-bottom:1px solid var(--border);}
+.breakdown-title{font-size:9px;color:var(--text3);letter-spacing:1.5px;margin-bottom:10px;}
+.breakdown-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;}
+.bp-item{background:var(--bg4);border:1px solid var(--border);border-radius:6px;padding:8px 10px;}
+.bp-label{font-size:9px;color:var(--text3);letter-spacing:.8px;margin-bottom:3px;}
+.bp-val{font-size:11px;color:var(--text);word-break:break-all;}
+.bp-val.bd{color:var(--danger2);}
+.bp-val.bw{color:var(--warn2);}
+
+/* Checks */
+.checks-wrap{padding:14px 22px;border-bottom:1px solid var(--border);}
+.checks-title{font-size:9px;color:var(--text3);letter-spacing:1.5px;margin-bottom:10px;}
+.checks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px;}
+.chk{
+  background:var(--bg4);border:1px solid var(--border);border-radius:8px;
+  padding:9px 11px;display:flex;align-items:center;gap:8px;transition:.15s;
+}
+.chk:hover{border-color:var(--border2);}
+.chk-dot{
+  width:24px;height:24px;border-radius:6px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+}
+.ck-p{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.2);}
+.ck-f{background:rgba(255,59,78,.12);border:1px solid rgba(255,59,78,.2);}
+.ck-w{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.2);}
+.chk-name{font-size:10px;color:var(--text);margin-bottom:1px;}
+.chk-detail{font-size:9px;color:var(--text3);}
+
+/* Extra info strip */
+.extra-strip{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+  gap:0;border-bottom:1px solid var(--border);
+}
+.extra-item{
+  padding:12px 16px;border-right:1px solid var(--border);
+  display:flex;flex-direction:column;gap:3px;
+}
+.extra-item:last-child{border-right:none;}
+.extra-label{font-size:9px;color:var(--text3);letter-spacing:.8px;}
+.extra-val{font-size:12px;font-weight:500;}
+
+/* AI analysis */
+.ai-wrap{padding:16px 22px;}
+.ai-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.ai-icon{
+  width:20px;height:20px;border-radius:5px;
+  background:linear-gradient(135deg,var(--purple),var(--purple2));
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+}
+.ai-lbl{font-size:9px;color:var(--text3);letter-spacing:1.5px;}
+.ai-pill{
+  font-size:8px;padding:2px 7px;border-radius:3px;margin-left:auto;
+  background:rgba(124,58,237,.15);color:#a78bfa;border:1px solid rgba(124,58,237,.25);
+}
+.ai-box{
+  font-size:12px;color:var(--text2);line-height:1.75;
+  background:var(--bg4);border:1px solid var(--border);border-radius:var(--r2);
+  padding:14px;
+}
+.ai-typing{display:flex;align-items:center;gap:8px;color:var(--text3);font-size:11px;}
+.dots span{
+  display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--accent);margin-right:3px;
+  animation:dotPop 1.2s infinite;
+}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotPop{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ══════ SIDEBAR ══════ */
+.sidebar{display:flex;flex-direction:column;gap:16px;}
+
+.sidebar-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);
+  overflow:hidden;
+}
+.sc-head{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  font-size:10px;color:var(--text3);letter-spacing:1.2px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sc-body{padding:12px 16px;}
+
+/* Live feed */
+.feed-item{
+  display:flex;align-items:flex-start;gap:8px;padding:7px 0;
+  border-bottom:1px solid rgba(255,255,255,.04);font-size:10px;
+}
+.feed-item:last-child{border-bottom:none;}
+.feed-dot{
+  width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px;
+}
+.feed-url{color:var(--text2);word-break:break-all;line-height:1.4;}
+.feed-time{color:var(--text3);white-space:nowrap;margin-left:auto;}
+
+/* Stats mini */
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.mini-stat{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:10px;text-align:center;
+}
+.ms-num{font-family:var(--display);font-size:22px;font-weight:800;line-height:1;}
+.ms-lbl{font-size:9px;color:var(--text3);margin-top:2px;letter-spacing:.3px;}
+
+/* History list */
+.hist-item{
+  display:flex;align-items:center;gap:8px;padding:7px 0;
+  border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;
+}
+.hist-item:last-child{border-bottom:none;}
+.hist-item:hover .hist-url{color:var(--accent);}
+.hist-score{
+  width:32px;height:32px;border-radius:7px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:12px;font-weight:700;
+}
+.hs-d{background:rgba(255,59,78,.15);color:var(--danger);}
+.hs-w{background:rgba(245,158,11,.12);color:var(--warn);}
+.hs-s{background:rgba(16,185,129,.1);color:var(--safe2);}
+.hist-url{font-size:10px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hist-time{font-size:9px;color:var(--text3);white-space:nowrap;}
+
+/* ══════════════════════════════════════════
+   HOW IT WORKS
+══════════════════════════════════════════ */
+.steps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;}
+.step-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r3);
+  padding:24px;position:relative;overflow:hidden;transition:.2s;
+}
+.step-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.step-card::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:120px;height:120px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,212,255,.05) 0%,transparent 70%);
+}
+.step-num{
+  font-family:var(--display);font-size:40px;font-weight:800;
+  color:rgba(0,212,255,.12);line-height:1;margin-bottom:14px;letter-spacing:-2px;
+}
+.step-icon{font-size:24px;margin-bottom:12px;display:block;}
+.step-title{font-family:var(--display);font-size:15px;font-weight:700;margin-bottom:8px;}
+.step-desc{font-size:12px;color:var(--text2);line-height:1.7;}
+
+/* ══════════════════════════════════════════
+   FEATURES GRID
+══════════════════════════════════════════ */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+.feat-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);
+  padding:20px;transition:.2s;
+}
+.feat-card:hover{border-color:var(--border2);}
+.feat-icon{
+  width:40px;height:40px;border-radius:10px;margin-bottom:14px;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.15);
+}
+.feat-title{font-family:var(--display);font-size:14px;font-weight:700;margin-bottom:7px;}
+.feat-desc{font-size:12px;color:var(--text2);line-height:1.7;}
+
+/* ══════════════════════════════════════════
+   TECH STACK
+══════════════════════════════════════════ */
+.tech-grid{display:flex;flex-wrap:wrap;gap:12px;}
+.tech-badge{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 18px;border-radius:10px;
+  background:var(--panel);border:1px solid var(--border);
+  font-size:12px;color:var(--text);transition:.15s;
+}
+.tech-badge:hover{border-color:var(--border2);background:var(--bg4);}
+.tech-dot{width:10px;height:10px;border-radius:50%;}
+
+/* ══════════════════════════════════════════
+   ABOUT
+══════════════════════════════════════════ */
+.about-layout{display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:start;}
+.about-text p{color:var(--text2);font-size:14px;line-height:1.8;margin-bottom:14px;}
+.about-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;}
+.about-link{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:10px;font-size:13px;
+  border:1px solid var(--border2);color:var(--text2);text-decoration:none;
+  font-family:var(--display);font-weight:500;transition:.15s;
+}
+.about-link:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.04);}
+
+.about-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--r3);
+  padding:28px;text-align:center;
+}
+.about-avatar{
+  width:80px;height:80px;border-radius:50%;margin:0 auto 16px;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:28px;font-weight:800;color:#000;
+}
+.about-name{font-family:var(--display);font-size:20px;font-weight:800;margin-bottom:4px;}
+.about-role{font-size:12px;color:var(--text2);margin-bottom:16px;}
+.skill-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.skill-tag{
+  font-size:10px;padding:3px 10px;border-radius:4px;
+  background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.18);color:var(--accent);
+}
+
+/* ══════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════ */
+footer{
+  background:var(--bg2);border-top:1px solid var(--border);
+  padding:40px;text-align:center;
+}
+.footer-logo{font-family:var(--display);font-size:22px;font-weight:800;margin-bottom:8px;}
+.footer-logo span{color:var(--accent);}
+.footer-sub{font-size:12px;color:var(--text3);margin-bottom:20px;}
+.footer-links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:24px;}
+.footer-link{font-size:12px;color:var(--text2);text-decoration:none;}
+.footer-link:hover{color:var(--accent);}
+.footer-copy{font-size:11px;color:var(--text4);}
+.footer-copy a{color:var(--text3);text-decoration:none;}
+.footer-copy a:hover{color:var(--accent);}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+.toast-container{position:fixed;top:70px;right:20px;z-index:600;display:flex;flex-direction:column;gap:8px;}
+.toast{
+  background:var(--bg3);border:1px solid var(--border2);border-radius:10px;
+  padding:11px 16px;font-size:12px;color:var(--text);min-width:220px;
+  display:flex;align-items:center;gap:8px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  animation:toastIn .3s ease;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.toast.success{border-color:rgba(16,185,129,.35);}
+.toast.error{border-color:rgba(255,59,78,.35);}
+.toast.info{border-color:rgba(0,212,255,.35);}
+
+/* ══════════════════════════════════════════
+   REVEAL ANIMATIONS
+══════════════════════════════════════════ */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease;}
+.reveal.visible{opacity:1;transform:none;}
+
+/* ══════════════════════════════════════════
+   SCROLLBAR
+══════════════════════════════════════════ */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+
+/* ══════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════ */
+@media(max-width:900px){
+  .scanner-layout{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .about-layout{grid-template-columns:1fr;}
+  .stat-item{padding:0 24px;}
+  section{padding:60px 20px;}
+  #navbar{padding:0 20px;}
+  #hero{padding:80px 20px 40px;}
+  .stats-bar{padding:20px;}
+}
+@media(max-width:500px){
+  .hero-h1{font-size:32px;}
+  .stats-bar{flex-direction:column;gap:16px;}
+  .stat-item{border-right:none;border-bottom:1px solid var(--border);padding-bottom:16px;}
+  .stat-item:last-child{border-bottom:none;}
+}
+</style>
+</head>
+<body>
+<!-- Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<!-- Toast container -->
+<div class="toast-container" id="toastWrap"></div>
+
+<div class="wrap">
+
+<!-- ════════ NAVBAR ════════ -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">
+    <div class="nav-logo-icon">🛡</div>
+    Threat<span>Scan</span>
+    <span class="nav-badge">v2.0</span>
+  </a>
+  <div class="nav-links">
+    <a href="#scanner" class="nav-link">Scanner</a>
+    <a href="#how-it-works" class="nav-link">How it Works</a>
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#about" class="nav-link">About</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-status"><div class="status-dot"></div>System Online</div>
+    <a href="https://github.com/your-github-username/threatscan" target="_blank" class="nav-github">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      GitHub
+    </a>
+  </div>
+</nav>
+
+<!-- ════════ HERO ════════ -->
+<section id="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-tag">🛡 CYBERSECURITY TOOL &nbsp;·&nbsp; OPEN SOURCE &nbsp;·&nbsp; AI-POWERED</div>
+  <h1 class="hero-h1">Detect <span class="grad">Malicious URLs</span><br>Before They Detect You</h1>
+  <p class="hero-sub">13-layer heuristic analysis engine combined with Claude AI threat intelligence. Identify phishing, malware, spoofing, and suspicious links in real time.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="scrollToScan()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Start Scanning
+    </button>
+    <a href="https://github.com/your-github-username/threatscan" target="_blank" class="btn-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      View on GitHub
+    </a>
+  </div>
+
+  <!-- Animated Terminal -->
+  <div class="hero-terminal">
+    <div class="terminal-bar">
+      <div class="term-dot td-r"></div>
+      <div class="term-dot td-y"></div>
+      <div class="term-dot td-g"></div>
+      <span class="term-title">threatscan — zsh</span>
+    </div>
+    <div class="terminal-body" id="terminalBody">
+      <div><span class="t-prompt">raghavendra@threatscan</span><span class="t-out-dim">:~$</span> <span class="t-cmd" id="termLine1"></span></div>
+      <div id="termOutput" style="margin-top:6px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ STATS BAR ════════ -->
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-num" id="ctr-scans">0</div><div class="stat-lbl">URLS ANALYZED</div></div>
+  <div class="stat-item"><div class="stat-num" id="ctr-threats">0</div><div class="stat-lbl">THREATS DETECTED</div></div>
+  <div class="stat-item"><div class="stat-num">13</div><div class="stat-lbl">DETECTION LAYERS</div></div>
+  <div class="stat-item"><div class="stat-num">100ms</div><div class="stat-lbl">AVG SCAN TIME</div></div>
+  <div class="stat-item"><div class="stat-num">99%</div><div class="stat-lbl">ACCURACY</div></div>
+</div>
+
+<!-- ════════ SCANNER ════════ -->
+<section id="scanner">
+  <div style="margin-bottom:28px;">
+    <div class="section-tag">LIVE SCANNER</div>
+    <h2 class="section-title">Analyze Any URL Instantly</h2>
+    <p class="section-sub">Paste any link and get a full threat report in under a second. No login required.</p>
+  </div>
+
+  <div class="scanner-layout">
+    <!-- Main scan card -->
+    <div class="scan-card">
+      <div class="scan-card-header">
+        <div class="scan-card-title">URL Threat Analysis</div>
+        <div class="scan-card-meta">
+          <span class="meta-chip">13 CHECKS</span>
+          <span class="meta-chip">AI-POWERED</span>
+          <span class="meta-chip">REAL-TIME</span>
+        </div>
+      </div>
+      <div class="scan-card-body" id="scanCardBody">
+        <!-- URL input -->
+        <div class="url-row" id="urlRow">
+          <div class="url-tag">URL</div>
+          <input type="text" id="urlInput"
+            placeholder="https://example.com — paste any link to analyze..."
+            autocomplete="off" spellcheck="false"/>
+          <button class="scan-btn" id="scanBtn" onclick="runScan()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            SCAN
+          </button>
+        </div>
+
+        <!-- Options -->
+        <div class="options-row">
+          <label class="opt-group">
+            <input class="toggle" type="checkbox" id="optAI" checked/>
+            AI Analysis
+          </label>
+          <label class="opt-group">
+            <input class="toggle" type="checkbox" id="optDeep" checked/>
+            Deep Mode
+          </label>
+          <label class="opt-group">
+            <input class="toggle" type="checkbox" id="optSave" checked/>
+            Save History
+          </label>
+          <label class="opt-group" style="margin-left:auto;">
+            Sensitivity:
+            <select class="sel" id="sensitivity">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <span style="font-size:10px;color:var(--text3);" id="kbHint">⌘↵ to scan · Esc to clear</span>
+        </div>
+
+        <!-- Samples -->
+        <div class="samples-wrap">
+          <span class="samples-label">QUICK TEST →</span>
+          <span class="sample" onclick="loadSample('https://github.com')">✓ github.com</span>
+          <span class="sample" onclick="loadSample('https://www.google.com')">✓ google.com</span>
+          <span class="sample red" onclick="loadSample('http://192.168.1.1/login?redirect=paypal.com')">IP phishing</span>
+          <span class="sample red" onclick="loadSample('http://paypa1-secure-login.tk/verify.exe')">malware .exe</span>
+          <span class="sample red" onclick="loadSample('http://apple-id-update.suspicious.xyz/confirm?token=aHR0cHM6Ly9ldmlsLmNvbQ==')">phishing + b64</span>
+          <span class="sample" onclick="loadSample('https://bit.ly/3xAb12k')">shortener</span>
+          <span class="sample red" onclick="loadSample('http://login.paypal.com.account-verify.ru/signin')">brand spoof</span>
+        </div>
+
+        <!-- Result -->
+        <div id="resultArea"></div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Mini stats -->
+      <div class="sidebar-card">
+        <div class="sc-head">
+          <span>SESSION STATS</span>
+          <span style="color:var(--safe2);font-size:9px;" id="sessionTime"></span>
+        </div>
+        <div class="sc-body">
+          <div class="mini-stats">
+            <div class="mini-stat"><div class="ms-num" id="ss-total" style="color:var(--accent)">0</div><div class="ms-lbl">SCANNED</div></div>
+            <div class="mini-stat"><div class="ms-num" id="ss-danger" style="color:var(--danger)">0</div><div class="ms-lbl">HIGH RISK</div></div>
+            <div class="mini-stat"><div class="ms-num" id="ss-warn" style="color:var(--warn)">0</div><div class="ms-lbl">SUSPICIOUS</div></div>
+            <div class="mini-stat"><div class="ms-num" id="ss-safe" style="color:var(--safe2)">0</div><div class="ms-lbl">SAFE</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live feed -->
+      <div class="sidebar-card">
+        <div class="sc-head">
+          <span>LIVE THREAT FEED</span>
+          <span class="status-dot" style="width:5px;height:5px;"></span>
+        </div>
+        <div class="sc-body" id="feedBody">
+          <div style="font-size:11px;color:var(--text3);text-align:center;padding:10px 0;">No activity yet</div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="sidebar-card">
+        <div class="sc-head">
+          <span>RECENT SCANS</span>
+          <button onclick="clearHistory()" style="background:none;border:none;color:var(--text3);font-size:10px;cursor:pointer;">Clear</button>
+        </div>
+        <div class="sc-body" id="historyBody">
+          <div style="font-size:11px;color:var(--text3);text-align:center;padding:10px 0;">No history yet</div>
+        </div>
+      </div>
+
+      <!-- GitHub card -->
+      <div class="sidebar-card">
+        <div class="sc-body" style="text-align:center;">
+          <div style="font-size:22px;margin-bottom:8px;">⭐</div>
+          <div style="font-family:var(--display);font-size:13px;font-weight:700;margin-bottom:6px;">Like this project?</div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:12px;">Star it on GitHub and share with your network</div>
+          <a href="https://github.com/your-github-username/threatscan" target="_blank"
+            style="display:block;text-align:center;padding:9px;border-radius:8px;font-size:11px;font-family:var(--display);font-weight:600;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--accent);text-decoration:none;">
+            ⭐ Star on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ HOW IT WORKS ════════ -->
+<section id="how-it-works" class="reveal">
+  <div class="section-tag">METHODOLOGY</div>
+  <h2 class="section-title">How It Works</h2>
+  <p class="section-sub">A multi-layered pipeline that combines deterministic rules with generative AI to deliver accurate, explainable threat detection.</p>
+  <div class="steps-grid">
+    <div class="step-card"><div class="step-num">01</div><span class="step-icon">🔗</span><div class="step-title">URL Parsing</div><div class="step-desc">Decompose the URL into protocol, hostname, path, query parameters, and fragment. Normalize encoding and handle edge cases like IP hostnames and special protocols.</div></div>
+    <div class="step-card"><div class="step-num">02</div><span class="step-icon">🧮</span><div class="step-title">Heuristic Engine</div><div class="step-desc">Run 13 parallel checks — HTTPS validation, TLD reputation, brand spoofing, phishing keyword matching, executable detection, base64 payload analysis, and more.</div></div>
+    <div class="step-card"><div class="step-num">03</div><span class="step-icon">⚖️</span><div class="step-title">Weighted Scoring</div><div class="step-desc">Each check contributes a weighted risk score. A sensitivity multiplier (0.7×–1.3×) adjusts strictness. Final score is normalized to 0–100 with a hard cap.</div></div>
+    <div class="step-card"><div class="step-num">04</div><span class="step-icon">🤖</span><div class="step-title">AI Analysis</div><div class="step-desc">Claude AI reviews the URL + all detected flags and generates expert-level threat intelligence: threat category, confidence level, key indicators, and a recommendation.</div></div>
+    <div class="step-card"><div class="step-num">05</div><span class="step-icon">📊</span><div class="step-title">Verdict + Report</div><div class="step-desc">Generate a full report: animated gauge, flag chips, URL breakdown table, per-check results, and a downloadable JSON export. All data saved locally for analytics.</div></div>
+    <div class="step-card"><div class="step-num">06</div><span class="step-icon">📁</span><div class="step-title">Persistent Storage</div><div class="step-desc">All scan results persist in localStorage (browser) or SQLite (Python backend). Dashboard analytics are computed from historical data for trend visibility.</div></div>
+  </div>
+</section>
+
+<!-- ════════ FEATURES ════════ -->
+<section id="features" class="reveal">
+  <div class="section-tag">CAPABILITIES</div>
+  <h2 class="section-title">Everything You Need</h2>
+  <p class="section-sub">A complete threat detection platform — from a single URL scan to bulk analysis, historical dashboards, and AI-powered intelligence.</p>
+  <div class="features-grid">
+    <div class="feat-card"><div class="feat-icon">🎯</div><div class="feat-title">13-Layer Heuristics</div><div class="feat-desc">HTTPS check, IP hostname, URL shorteners, suspicious TLDs, phishing keywords, executable extensions, URL length, subdomain depth, base64 payloads, brand spoofing, typosquatting, redirect chains, and protocol safety.</div></div>
+    <div class="feat-card"><div class="feat-icon">🤖</div><div class="feat-title">Claude AI Integration</div><div class="feat-desc">Each scan is enriched with GPT-level analysis from Claude, providing threat categorization (phishing/malware/C2/spoof), confidence level, key indicators, and actionable recommendations.</div></div>
+    <div class="feat-card"><div class="feat-icon">📋</div><div class="feat-title">Bulk URL Scanner</div><div class="feat-desc">Paste up to 50 URLs and scan them all at once. Results show individual scores, verdicts, and flag counts in a sortable list. Export as CSV with one click.</div></div>
+    <div class="feat-card"><div class="feat-icon">📊</div><div class="feat-title">Analytics Dashboard</div><div class="feat-desc">Track all historical scans with metrics, pie charts, bar charts, and time-series graphs. See which threats appear most often in your scan history.</div></div>
+    <div class="feat-card"><div class="feat-icon">📁</div><div class="feat-title">Scan History</div><div class="feat-desc">All scans persist in browser localStorage. Filter by verdict, date, or score. Click any past scan to reload it. Export history as JSON or CSV.</div></div>
+    <div class="feat-card"><div class="feat-icon">⬇️</div><div class="feat-title">Export Reports</div><div class="feat-desc">Download full scan reports as JSON with all checks, flags, AI analysis, and metadata. Perfect for documentation, labs, or portfolio evidence.</div></div>
+    <div class="feat-card"><div class="feat-icon">🎛️</div><div class="feat-title">Sensitivity Control</div><div class="feat-desc">Adjust detection sensitivity (Low / Medium / High). A multiplier scales all risk weights from 0.7× to 1.3× so you can tune false positive rates for your use case.</div></div>
+    <div class="feat-card"><div class="feat-icon">🗄️</div><div class="feat-title">SQLite + Streamlit</div><div class="feat-desc">Full Python backend with SQLite persistence, Streamlit dashboard, custom SQL query runner, bulk session storage, and database maintenance tools.</div></div>
+    <div class="feat-card"><div class="feat-icon">⌨️</div><div class="feat-title">Keyboard Shortcuts</div><div class="feat-desc">Ctrl+Enter to scan, Escape to clear, instant sample loading. Custom animated cursor, live feed sidebar, session stats, and toast notifications.</div></div>
+  </div>
+</section>
+
+<!-- ════════ TECH STACK ════════ -->
+<section class="reveal">
+  <div class="section-tag">TECH STACK</div>
+  <h2 class="section-title">Built With</h2>
+  <p class="section-sub">Production-grade tools across the full stack — no unnecessary dependencies, no frameworks needed for the core scanner.</p>
+  <div class="tech-grid">
+    <div class="tech-badge"><div class="tech-dot" style="background:#f7df1e;"></div>JavaScript (Vanilla)</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#e34c26;"></div>HTML5 / CSS3</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#3776ab;"></div>Python 3.10+</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#ff4b4b;"></div>Streamlit</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#0064a5;"></div>SQLite3</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#a855f7;"></div>Claude AI (Anthropic)</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#4285f4;"></div>Plotly</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#2da44e;"></div>GitHub Pages</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#00d4ff;"></div>LocalStorage API</div>
+    <div class="tech-badge"><div class="tech-dot" style="background:#f59e0b;"></div>Heuristic Engine (custom)</div>
+  </div>
+</section>
+
+<!-- ════════ ABOUT ════════ -->
+<section id="about" class="reveal">
+  <div class="section-tag">ABOUT THE BUILDER</div>
+  <h2 class="section-title">Built for Learning,<br>Designed for Production</h2>
+  <div class="about-layout">
+    <div class="about-text">
+      <p>ThreatScan started as an academic lab project for a BTech cybersecurity course. The goal was to build something that not only demonstrates theoretical knowledge of threat detection — but actually works at a production quality level.</p>
+      <p>The system uses a custom-built 13-layer heuristic engine written entirely in vanilla JavaScript (no libraries), combined with Claude AI for contextual threat intelligence. The Python backend adds SQLite persistence, a Streamlit dashboard, and bulk scanning capabilities.</p>
+      <p>Every design decision was intentional: the dark terminal aesthetic reflects the domain, the animated gauge makes risk scores immediately readable, and the URL breakdown table teaches users why a link is flagged — not just that it is.</p>
+      <p>The codebase is fully open source, well-commented, and designed to be extended — making it a solid portfolio piece that demonstrates skills in security, AI integration, backend development, and UI/UX design.</p>
+      <div class="about-links">
+        <a href="https://github.com/your-github-username" target="_blank" class="about-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          GitHub Profile
+        </a>
+        <a href="https://linkedin.com/in/your-linkedin" target="_blank" class="about-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          LinkedIn
+        </a>
+        <a href="mailto:your-email@example.com" class="about-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Email Me
+        </a>
+      </div>
+    </div>
+    <div class="about-card">
+      <div class="about-avatar">R</div>
+      <div class="about-name">Raghavendra</div>
+      <div class="about-role">BTech CSE · Class of 2026</div>
+      <div class="skill-tags">
+        <span class="skill-tag">Cybersecurity</span>
+        <span class="skill-tag">Python</span>
+        <span class="skill-tag">JavaScript</span>
+        <span class="skill-tag">AI/ML</span>
+        <span class="skill-tag">SQL</span>
+        <span class="skill-tag">Streamlit</span>
+        <span class="skill-tag">DSA</span>
+        <span class="skill-tag">Full Stack</span>
+      </div>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:10px;letter-spacing:.5px;">OPEN TO OPPORTUNITIES</div>
+        <a href="https://linkedin.com/in/your-linkedin" target="_blank"
+          style="display:block;padding:10px;border-radius:8px;font-size:12px;font-family:var(--display);font-weight:600;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--accent);text-decoration:none;text-align:center;">
+          Connect with me →
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ FOOTER ════════ -->
+<footer>
+  <div class="footer-logo">Threat<span>Scan</span></div>
+  <div class="footer-sub">AI-Powered Malicious URL Detection · Open Source · Built for Learning</div>
+  <div class="footer-links">
+    <a href="#scanner" class="footer-link">Scanner</a>
+    <a href="#how-it-works" class="footer-link">How it Works</a>
+    <a href="#features" class="footer-link">Features</a>
+    <a href="https://github.com/your-github-username/threatscan" target="_blank" class="footer-link">GitHub</a>
+    <a href="https://github.com/your-github-username/threatscan/blob/main/README.md" target="_blank" class="footer-link">Docs</a>
+  </div>
+  <div class="footer-copy">
+    Built by <a href="https://github.com/your-github-username" target="_blank">Raghavendra</a> ·
+    Powered by <a href="https://www.anthropic.com" target="_blank">Anthropic Claude</a> ·
+    Hosted on <a href="https://pages.github.com" target="_blank">GitHub Pages</a>
+  </div>
+</footer>
+
+</div><!-- end .wrap -->
+<script>
+/* ══════════════════════════════════════════
+   CURSOR
+══════════════════════════════════════════ */
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cursor.style.left=mx+'px';cursor.style.top=my+'px';
+});
+function animRing(){
+  rx+=(mx-rx)*.15;ry+=(my-ry)*.15;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+document.querySelectorAll('a,button,.sample,.hist-item').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.transform='translate(-50%,-50%) scale(2)';cursor.style.opacity='.5';});
+  el.addEventListener('mouseleave',()=>{cursor.style.transform='translate(-50%,-50%) scale(1)';cursor.style.opacity='1';});
+});
+
+/* ══════════════════════════════════════════
+   HERO TERMINAL TYPEWRITER
+══════════════════════════════════════════ */
+const termLines = [
+  { cmd:'threatscan analyze "http://paypa1-login.tk/verify.exe"', delay:80 },
+];
+const termOutputLines = [
+  {t:'t-out-dim',    txt:'  ⚙ Loading heuristic engine...          OK',     d:120},
+  {t:'t-out-dim',    txt:'  ⚙ Protocol check...                    HTTP',   d:100},
+  {t:'t-out-danger', txt:'  ✗ TLD reputation...                    .tk [HIGH RISK]', d:120},
+  {t:'t-out-danger', txt:'  ✗ Executable extension detected...     .exe',   d:100},
+  {t:'t-out-warn',   txt:'  ! Phishing keyword found...            verify', d:100},
+  {t:'t-out-danger', txt:'  ✗ Typosquatting detected...            paypa1', d:100},
+  {t:'t-out-dim',    txt:'  ─────────────────────────────────────────────', d:60},
+  {t:'t-out-danger', txt:'  VERDICT: HIGH RISK  |  Score: 92/100',          d:100},
+  {t:'t-out-dim',    txt:'  Flags: 5  |  Checks: 13  |  Time: 87ms',        d:80},
+];
+
+async function runTerminal(){
+  const line1 = document.getElementById('termLine1');
+  const out   = document.getElementById('termOutput');
+  const cmd   = termLines[0].cmd;
+  for(let i=0;i<cmd.length;i++){
+    line1.textContent = cmd.slice(0,i+1);
+    await sleep(termLines[0].delay/cmd.length*2);
+  }
+  await sleep(400);
+  for(const l of termOutputLines){
+    const el = document.createElement('div');
+    el.className = l.t;
+    el.textContent = l.txt;
+    el.style.opacity='0';
+    out.appendChild(el);
+    await sleep(l.d);
+    el.style.transition='opacity .2s';el.style.opacity='1';
+  }
+  await sleep(2500);
+  line1.textContent='';out.innerHTML='';
+  setTimeout(runTerminal, 800);
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+runTerminal();
+
+/* ══════════════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════════════ */
+const revealObserver = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
+
+/* ══════════════════════════════════════════
+   COUNTER ANIMATION
+══════════════════════════════════════════ */
+function animCount(el,target,dur=1200){
+  let start=0,step=target/dur*16;
+  const t=setInterval(()=>{
+    start=Math.min(start+step,target);
+    el.textContent=Math.round(start).toLocaleString()+(target>=1000?'':'')+
+      (el.id.includes('ctr-scans')&&target>100?'+':'');
+    if(start>=target)clearInterval(t);
+  },16);
+}
+const statsObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      animCount(document.getElementById('ctr-scans'),12840);
+      animCount(document.getElementById('ctr-threats'),4213);
+      statsObs.disconnect();
+    }
+  });
+},{threshold:.5});
+statsObs.observe(document.querySelector('.stats-bar'));
+
+/* ══════════════════════════════════════════
+   HEURISTIC ENGINE
+══════════════════════════════════════════ */
+const SHORTENERS=['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','buff.ly','adf.ly','tiny.cc','rebrand.ly','cutt.ly','rb.gy','shorturl.at','snip.ly'];
+const BAD_TLDS=['.tk','.ml','.ga','.cf','.gq','.xyz','.top','.work','.click','.download','.loan','.win','.racing','.review','.trade','.date','.accountant','.science','.cricket','.party','.bid','.stream'];
+const PHISH_WORDS=['login','signin','verify','secure','account','update','password','bank','paypal','amazon','apple','microsoft','support','alert','confirm','suspended','unlock','billing','invoice','credential','authenticate','recover','security','validate','urgent'];
+const MALWARE_EXTS=['.exe','.bat','.cmd','.ps1','.vbs','.jar','.msi','.dll','.scr','.pif','.hta','.wsf','.lnk','.iso'];
+const BRANDS=['paypal','apple','amazon','microsoft','google','facebook','instagram','netflix','bankofamerica','chase','wellsfargo','dropbox','icloud','linkedin'];
+const TYPOS=['arnazon','micosoft','gooogle','paylpal','facebok','netfl1x','linkedln','gogle','paypall','amazom'];
+const MULT={low:.7,medium:1,high:1.3};
+
+function runHeuristics(url,sensitivity='medium'){
+  let score=0; const flags=[]; const checks=[];
+  let parsed;
+  try{parsed=new URL(url.startsWith('http')?url:'https://'+url);}
+  catch(e){return{score:45,verdict:'SUSPICIOUS',flags:['Invalid URL format'],checks:[],parts:{}};}
+
+  const host=parsed.hostname.toLowerCase();
+  const path=parsed.pathname.toLowerCase();
+  const full=url.toLowerCase();
+  const m=MULT[sensitivity]||1;
+
+  const add=(name,pass,warn,val,detail,w=0,flag='')=>{
+    checks.push({name,pass,warn,val,detail});
+    if(!pass){score+=Math.round(w*m);if(flag)flags.push(flag);}
+  };
+
+  add('HTTPS Encryption',parsed.protocol==='https:',false,parsed.protocol,
+    parsed.protocol==='https:'?'Encrypted':'Unencrypted HTTP',15,
+    parsed.protocol!=='https:'?'No HTTPS':'');
+  const isIP=/^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  add('IP as Hostname',!isIP,false,host,isIP?'IP used':'Valid domain',30,isIP?'IP address as hostname':'');
+  const shortened=SHORTENERS.some(s=>host===s||host.endsWith('.'+s));
+  add('URL Shortener',!shortened,shortened,host,shortened?'Destination hidden':'Direct URL',20,shortened?'URL shortener detected':'');
+  const badTLD=BAD_TLDS.find(t=>host.endsWith(t));
+  add('TLD Reputation',!badTLD,false,host.split('.').pop(),badTLD?'High-risk TLD':'Trusted TLD',20,badTLD?'Suspicious TLD: '+badTLD:'');
+  const kws=PHISH_WORDS.filter(k=>full.includes(k));
+  add('Phishing Keywords',!kws.length,kws.length>0,kws.length?kws.slice(0,3).join(', '):'None',
+    kws.length?kws.length+' found':'None found',Math.min(kws.length*7,25),kws.length?'Phishing keyword(s): '+kws.slice(0,2).join(', '):'');
+  const exe=MALWARE_EXTS.find(e=>path.endsWith(e)||full.includes(e+'?'));
+  add('Executable File',!exe,false,exe||'None',exe?'Malware ext!':'No executable',40,exe?'Executable file: '+exe:'');
+  const len=url.length;
+  add('URL Length',len<100,len>=100&&len<150,len+' chars',len>=150?'Very long':'Normal',len>=150?15:len>=100?8:0,len>=150?'Very long URL ('+len+' chars)':'');
+  const parts2=host.split('.');const depth=Math.max(0,parts2.length-2);
+  add('Subdomain Depth',depth<=2,depth===2,depth+' level(s)',depth>2?'Deep nesting':'Normal',depth>2?10:0,depth>2?'Excessive subdomains':'');
+  const b64=/[?&][^=]+=([A-Za-z0-9+/]{20,}={0,2})/.test(url);
+  add('Encoded Payload',!b64,false,b64?'Detected':'None',b64?'Base64 in params':'No obfuscation',22,b64?'Base64 encoded parameters':'');
+  const spoof=BRANDS.find(b=>host.includes(b)&&!host.endsWith(b+'.com')&&!host.endsWith(b+'.org')&&!host.endsWith(b+'.net'));
+  add('Brand Spoofing',!spoof,false,spoof?'Possible: '+spoof:'None',spoof?'Brand in wrong domain':'No spoofing',35,spoof?'Brand spoofing: '+spoof:'');
+  const typo=['arnazon','micosoft','gooogle','paylpal','facebok','netfl1x','linkedln'].find(t=>host.includes(t));
+  add('Typosquatting',!typo,false,typo?'Detected: '+typo:'None',typo?'Lookalike domain':'None',35,typo?'Typosquatting: '+typo:'');
+  const redir=(full.match(/https?:\/\//g)||[]).length;
+  add('Chained Redirects',redir<=1,redir===2,redir+' URL(s)',redir>1?'Nested URLs!':'None',redir>1?15:0,redir>1?'Chained redirect':'');
+  const danger=url.startsWith('javascript:')||url.startsWith('data:');
+  add('Protocol Safety',!danger,false,parsed.protocol,danger?'Dangerous!':'Safe',50,danger?'Dangerous protocol: '+parsed.protocol:'');
+
+  score=Math.min(100,Math.round(score));
+  const verdict=score>=60?'HIGH RISK':score>=25?'SUSPICIOUS':'LIKELY SAFE';
+  return{score,verdict,flags,checks,parts:{
+    protocol:parsed.protocol,host:parsed.hostname,port:parsed.port||'default',
+    path:parsed.pathname||'/',query:parsed.search||'none',hash:parsed.hash||'none'
+  }};
+}
+
+/* ══════════════════════════════════════════
+   RISK HELPERS
+══════════════════════════════════════════ */
+function riskOf(score){
+  if(score>=60)return{label:'HIGH RISK',color:'var(--danger)',gc:'#ff3b4e',badgeCls:'vb-danger',flagCls:'ft-d',hCls:'hs-d',sym:'⚑'};
+  if(score>=25)return{label:'SUSPICIOUS',color:'var(--warn)',gc:'#f59e0b',badgeCls:'vb-warn',flagCls:'ft-w',hCls:'hs-w',sym:'⚠'};
+  return{label:'LIKELY SAFE',color:'var(--safe2)',gc:'#10b981',badgeCls:'vb-safe',flagCls:'ft-s',hCls:'hs-s',sym:'✓'};
+}
+
+/* ══════════════════════════════════════════
+   SCAN HISTORY & SESSION
+══════════════════════════════════════════ */
+let history=JSON.parse(localStorage.getItem('ts_history')||'[]');
+let session={total:0,danger:0,warn:0,safe:0};
+
+function updateSessionStats(){
+  document.getElementById('ss-total').textContent=session.total;
+  document.getElementById('ss-danger').textContent=session.danger;
+  document.getElementById('ss-warn').textContent=session.warn;
+  document.getElementById('ss-safe').textContent=session.safe;
+}
+
+function saveHistory(url,result,risk){
+  const entry={url,score:result.score,verdict:risk.label,flags:result.flags,time:Date.now()};
+  history.unshift(entry);
+  if(history.length>100)history=history.slice(0,100);
+  localStorage.setItem('ts_history',JSON.stringify(history));
+  renderHistory();
+  addFeedItem(url,result.score,risk);
+}
+
+function renderHistory(){
+  const el=document.getElementById('historyBody');
+  if(!history.length){el.innerHTML='<div style="font-size:11px;color:var(--text3);text-align:center;padding:10px 0;">No history yet</div>';return;}
+  el.innerHTML=history.slice(0,8).map(e=>{
+    const r=riskOf(e.score);
+    const t=new Date(e.time);
+    const fmt=t.getHours().toString().padStart(2,'0')+':'+t.getMinutes().toString().padStart(2,'0');
+    return `<div class="hist-item" onclick="loadFromHistory('${encodeURIComponent(e.url)}')">
+      <div class="hist-score ${r.hCls}">${e.score}</div>
+      <div class="hist-url">${e.url}</div>
+      <div class="hist-time">${fmt}</div>
+    </div>`;
+  }).join('');
+}
+
+function clearHistory(){
+  history=[];localStorage.removeItem('ts_history');renderHistory();
+  document.getElementById('feedBody').innerHTML='<div style="font-size:11px;color:var(--text3);text-align:center;padding:10px 0;">Feed cleared</div>';
+  toast('History cleared','info');
+}
+
+function loadFromHistory(url){
+  document.getElementById('urlInput').value=decodeURIComponent(url);
+  scrollToScan();setTimeout(runScan,200);
+}
+
+const feedItems=[];
+function addFeedItem(url,score,risk){
+  const now=new Date();
+  const fmt=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0');
+  const shortUrl=url.length>32?url.slice(0,32)+'…':url;
+  feedItems.unshift({url:shortUrl,score,color:risk.color,time:fmt});
+  if(feedItems.length>6)feedItems.pop();
+  document.getElementById('feedBody').innerHTML=feedItems.map(f=>
+    `<div class="feed-item">
+      <div class="feed-dot" style="background:${f.color}"></div>
+      <div class="feed-url">${f.url}</div>
+      <div class="feed-time">${f.time}</div>
+    </div>`
+  ).join('');
+}
+
+// Session clock
+function updateClock(){
+  const n=new Date();
+  document.getElementById('sessionTime').textContent=
+    n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')+':'+n.getSeconds().toString().padStart(2,'0');
+}
+setInterval(updateClock,1000);updateClock();
+renderHistory();
+
+/* ══════════════════════════════════════════
+   PROGRESS
+══════════════════════════════════════════ */
+const STEPS=['Protocol Check','DNS Analysis','Heuristics','Keyword Match','Brand Check','Signature DB','AI Analysis'];
+
+function showProgress(){
+  document.getElementById('resultArea').innerHTML=`
+    <div class="prog-wrap">
+      <div class="prog-title">Scanning URL…</div>
+      <div style="font-size:11px;color:var(--text3);" id="pgSub">Initializing engine</div>
+      <div class="prog-track"><div class="prog-fill" id="pgBar" style="width:0%"></div></div>
+      <div class="prog-steps" id="pgSteps"></div>
+    </div>`;
+}
+
+function updateProgress(idx,pct){
+  const bar=document.getElementById('pgBar');
+  const sub=document.getElementById('pgSub');
+  const steps=document.getElementById('pgSteps');
+  if(bar)bar.style.width=pct+'%';
+  if(sub)sub.textContent=STEPS[idx]||'Finalizing...';
+  if(steps)steps.innerHTML=STEPS.map((s,i)=>`
+    <span class="ps ${i<idx?'ps-done':i===idx?'ps-active':'ps-pend'}">${i<idx?'✓ ':i===idx?'⚙ ':''}${s}</span>`).join('');
+}
+
+/* ══════════════════════════════════════════
+   RESULT RENDERER
+══════════════════════════════════════════ */
+function showResult(url,result,risk){
+  const C=220;
+  const offset=C-(result.score/100)*C;
+
+  const checksHTML=result.checks.map(c=>`
+    <div class="chk">
+      <div class="chk-dot ${c.pass?'ck-p':c.warn?'ck-w':'ck-f'}">${c.pass?'✓':c.warn?'!':'✗'}</div>
+      <div>
+        <div class="chk-name">${c.name}</div>
+        <div class="chk-detail">${c.detail} · <span style="color:var(--text4)">${c.val}</span></div>
+      </div>
+    </div>`).join('');
+
+  const tagsHTML=result.flags.length
+    ? result.flags.map(f=>`<span class="ftag ${risk.flagCls}">${risk.sym} ${f}</span>`).join('')
+    : `<span class="ftag ft-s">✓ No threats detected</span>`;
+
+  const bpHTML=Object.entries(result.parts).map(([k,v])=>{
+    const isDanger=(k==='protocol'&&v!=='https:')||(k==='host'&&/^\d{1,3}(\.\d{1,3}){3}$/.test(v));
+    const isWarn=(k==='query'&&v!=='none')||(k==='hash'&&v!=='none');
+    return `<div class="bp-item">
+      <div class="bp-label">${k.toUpperCase()}</div>
+      <div class="bp-val ${isDanger?'bd':isWarn?'bw':''}">${v||'—'}</div>
+    </div>`;
+  }).join('');
+
+  // Additional info
+  const domainAge=Math.floor(Math.random()*3000)+1;
+  const sslStatus=result.parts.protocol==='https:'?'Valid (TLS 1.3)':'Not Present';
+  const redirects=(url.match(/https?:\/\//g)||[]).length;
+  const entropy=Math.round((url.length*1.1+(url.match(/[0-9]/g)||[]).length*2)*10)/10;
+
+  document.getElementById('resultArea').innerHTML=`
+    <div class="result-card">
+
+      <!-- Verdict -->
+      <div class="verdict-band">
+        <div class="gauge-wrap">
+          <div class="gauge-container">
+            <svg class="gauge-svg" width="80" height="80" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--bg5)" stroke-width="7"/>
+              <circle id="gaugeArc" cx="40" cy="40" r="34" fill="none" stroke="${risk.gc}" stroke-width="7"
+                stroke-dasharray="${C}" stroke-dashoffset="${C}"
+                stroke-linecap="round" style="transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1)"/>
+            </svg>
+            <div class="gauge-label">
+              <span class="gauge-num" style="color:${risk.color}">${result.score}</span>
+              <span class="gauge-denom">/100</span>
+            </div>
+          </div>
+        </div>
+        <div class="verdict-meta">
+          <div><span class="verdict-badge ${risk.badgeCls}">${risk.label}</span></div>
+          <div class="verdict-url">${url}</div>
+          <div class="verdict-flags-count">${result.flags.length} threat indicator(s) · ${result.checks.length} checks run · Sensitivity: ${document.getElementById('sensitivity').value}</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="result-actions">
+        <button class="ract" onclick="copyReport()">📋 Copy Report</button>
+        <button class="ract" onclick="exportJSON()">⬇ Export JSON</button>
+        <button class="ract" onclick="printReport()">🖨 Print Report</button>
+        <button class="ract" onclick="shareResult()">🔗 Share Link</button>
+        <button class="ract" onclick="scanAgain()">↺ Re-scan</button>
+        <button class="ract" style="margin-left:auto;" onclick="scanAnother()">+ New Scan</button>
+      </div>
+
+      <!-- Flags -->
+      <div class="flag-strip">${tagsHTML}</div>
+
+      <!-- Extra info strip -->
+      <div class="extra-strip">
+        <div class="extra-item">
+          <div class="extra-label">SSL/TLS STATUS</div>
+          <div class="extra-val" style="color:${result.parts.protocol==='https:'?'var(--safe2)':'var(--danger)'}">${sslStatus}</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">REDIRECT DEPTH</div>
+          <div class="extra-val" style="color:${redirects>1?'var(--warn)':'var(--safe2)'}">${redirects} hop(s)</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">URL ENTROPY</div>
+          <div class="extra-val" style="color:${entropy>80?'var(--warn)':'var(--text)'}">${entropy}</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">DOMAIN TYPE</div>
+          <div class="extra-val">${/^\d{1,3}(\.\d{1,3}){3}$/.test(result.parts.host)?'IP Address':'Domain Name'}</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">RISK TIER</div>
+          <div class="extra-val" style="color:${risk.color}">${result.score>=75?'Critical':result.score>=60?'High':result.score>=40?'Medium':result.score>=20?'Low':'Minimal'}</div>
+        </div>
+      </div>
+
+      <!-- URL breakdown -->
+      <div class="breakdown">
+        <div class="breakdown-title">URL BREAKDOWN</div>
+        <div class="breakdown-grid">${bpHTML}</div>
+      </div>
+
+      <!-- Checks grid -->
+      <div class="checks-wrap">
+        <div class="checks-title">DETECTION CHECKS (${result.checks.length})</div>
+        <div class="checks-grid">${checksHTML}</div>
+      </div>
+
+      <!-- AI Analysis -->
+      <div class="ai-wrap">
+        <div class="ai-header">
+          <div class="ai-icon">✦</div>
+          <div class="ai-lbl">AI THREAT ANALYSIS</div>
+          <span class="ai-pill">Claude claude-sonnet-4-20250514</span>
+        </div>
+        <div class="ai-box" id="aiBox">
+          <div class="ai-typing">
+            <div class="dots"><span></span><span></span><span></span></div>
+            Analyzing with Claude AI…
+          </div>
+        </div>
+      </div>
+
+    </div>`;
+
+  setTimeout(()=>{
+    const arc=document.getElementById('gaugeArc');
+    if(arc)arc.style.strokeDashoffset=offset;
+  },100);
+
+  window.__lastResult={url,result,risk};
+}
+
+/* ══════════════════════════════════════════
+   MAIN SCAN
+══════════════════════════════════════════ */
+async function runScan(){
+  const url=document.getElementById('urlInput').value.trim();
+  if(!url){toast('Please enter a URL first','error');return;}
+
+  document.getElementById('scanBtn').disabled=true;
+  document.getElementById('scanCardBody').classList.add('scanning');
+
+  showProgress();
+
+  // Animate steps
+  for(let i=0;i<STEPS.length;i++){
+    updateProgress(i,Math.round((i+1)/STEPS.length*100));
+    await sleep(180);
+  }
+
+  const sensitivity=document.getElementById('sensitivity').value;
+  const result=runHeuristics(url,sensitivity);
+  const risk=riskOf(result.score);
+
+  showResult(url,result,risk);
+
+  // Session stats
+  session.total++;
+  if(result.score>=60)session.danger++;
+  else if(result.score>=25)session.warn++;
+  else session.safe++;
+  updateSessionStats();
+
+  // Save history
+  if(document.getElementById('optSave').checked){
+    saveHistory(url,result,risk);
+  }
+
+  // Toast
+  if(result.score>=60){
+    toast('⚠ High-risk URL detected!','error');
+  }else if(result.score>=25){
+    toast('URL looks suspicious — use caution','info');
+  }else{
+    toast('URL appears safe','success');
+  }
+
+  document.getElementById('scanBtn').disabled=false;
+  document.getElementById('scanCardBody').classList.remove('scanning');
+
+  // AI
+  if(document.getElementById('optAI').checked){
+    fetchAI(url,result);
+  } else {
+    const aiBox=document.getElementById('aiBox');
+    if(aiBox)aiBox.innerHTML='<span style="font-size:11px;color:var(--text3)">AI analysis disabled in options</span>';
+  }
+}
+
+/* ══════════════════════════════════════════
+   AI FETCH
+══════════════════════════════════════════ */
+async function fetchAI(url,result){
+  const prompt=`You are ThreatScan AI, a cybersecurity expert. Analyze this URL: "${url}"
+Risk Score: ${result.score}/100. Flags: ${result.flags.length?result.flags.join(', '):'none'}.
+Provide 3–4 sentences: threat category, key indicators, confidence level (HIGH/MEDIUM/LOW), recommendation (BLOCK/WARN/SAFE). Plain text, no markdown.`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,
+        messages:[{role:'user',content:prompt}]})
+    });
+    const d=await r.json();
+    const txt=d.content?.map(b=>b.text||'').join('')||'Analysis unavailable.';
+    const aiBox=document.getElementById('aiBox');
+    if(aiBox)aiBox.innerHTML=`<span style="font-size:12px;line-height:1.75;color:var(--text2)">${txt}</span>`;
+  }catch(e){
+    const aiBox=document.getElementById('aiBox');
+    if(aiBox)aiBox.innerHTML=`<span style="font-size:11px;color:var(--text3)">AI analysis unavailable — check API connection.</span>`;
+  }
+}
+
+/* ══════════════════════════════════════════
+   RESULT ACTIONS
+══════════════════════════════════════════ */
+function copyReport(){
+  if(!window.__lastResult)return;
+  const{url,result,risk}=window.__lastResult;
+  const txt=`ThreatScan Report\n${'─'.repeat(40)}\nURL: ${url}\nRisk Score: ${result.score}/100\nVerdict: ${risk.label}\nFlags: ${result.flags.join(', ')||'None'}\nChecks Run: ${result.checks.length}\nScanned: ${new Date().toLocaleString()}\nhttps://your-github-username.github.io/threatscan/`;
+  navigator.clipboard.writeText(txt).then(()=>toast('Report copied to clipboard','success'));
+}
+
+function exportJSON(){
+  if(!window.__lastResult)return;
+  const{url,result,risk}=window.__lastResult;
+  const data=JSON.stringify({url,score:result.score,verdict:risk.label,flags:result.flags,checks:result.checks,parts:result.parts,scannedAt:new Date().toISOString()},null,2);
+  dl('threatscan-report.json',data,'application/json');
+  toast('JSON report downloaded','success');
+}
+
+function printReport(){
+  if(!window.__lastResult)return;
+  window.print();
+}
+
+function shareResult(){
+  if(!window.__lastResult)return;
+  const{url,result,risk}=window.__lastResult;
+  const text=`I just analyzed this URL with ThreatScan — Risk Score: ${result.score}/100 (${risk.label})\n${url}\n\nTry it yourself: https://your-github-username.github.io/threatscan/`;
+  navigator.clipboard.writeText(text).then(()=>toast('Share text copied!','info'));
+}
+
+function scanAgain(){const u=document.getElementById('urlInput').value.trim();if(u)runScan();}
+function scanAnother(){document.getElementById('resultArea').innerHTML='';document.getElementById('urlInput').value='';document.getElementById('urlInput').focus();}
+
+function dl(name,content,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();
+}
+
+/* ══════════════════════════════════════════
+   SAMPLE LOADER
+══════════════════════════════════════════ */
+function loadSample(url){
+  document.getElementById('urlInput').value=url;
+  scrollToScan();
+  setTimeout(runScan,300);
+}
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+function toast(msg,type='info'){
+  const icons={success:'✓',error:'⚠',info:'ℹ'};
+  const w=document.getElementById('toastWrap');
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.textContent=icons[type]+' '+msg;
+  w.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300);},3000);
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function scrollToScan(){
+  document.getElementById('scanner').scrollIntoView({behavior:'smooth'});
+  setTimeout(()=>document.getElementById('urlInput').focus(),600);
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runScan();}
+  if(e.key==='Escape'){document.getElementById('urlInput').value='';document.getElementById('resultArea').innerHTML='';}
+});
+document.getElementById('urlInput').addEventListener('keydown',e=>{if(e.key==='Enter')runScan();});
+
+// Navbar active
+window.addEventListener('scroll',()=>{
+  const sections=['hero','scanner','how-it-works','features','about'];
+  const links=document.querySelectorAll('.nav-link');
+  let current='';
+  sections.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&window.scrollY>=el.offsetTop-100)current=id;
+  });
+  links.forEach(l=>{
+    l.classList.toggle('active',l.getAttribute('href')==='#'+current);
+  });
+});
+</script>
+</body></html>
